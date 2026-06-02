@@ -1,6 +1,6 @@
 # YouToMp3 Pro
 
-A portfolio-grade PySide6 desktop YouTube downloader with concurrent jobs, per-item cancel, SponsorBlock, audio trim, system tray, drag &amp; drop and a fully mocked test suite.
+A PySide6 desktop YouTube downloader with concurrent jobs, per-item cancel, SponsorBlock, audio trim, system tray, drag &amp; drop and a fully mocked test suite.
 
 [![CI](https://github.com/kriv-bit/YouToMP3/actions/workflows/ci.yml/badge.svg)](https://github.com/kriv-bit/YouToMP3/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/kriv-bit/YouToMP3?display_name=tag&logo=github)](https://github.com/kriv-bit/YouToMP3/releases/latest)
