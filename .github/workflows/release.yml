@@ -23,13 +23,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: requirements.txt
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install pyinstaller
+          python -m pip install --upgrade pip
+          pip install --upgrade --no-cache-dir -r requirements.txt
+          pip install --upgrade pyinstaller
 
       - name: Build with PyInstaller
         run: pyinstaller --noconfirm YouToMp3-Pro.spec
