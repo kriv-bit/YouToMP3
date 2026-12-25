@@ -64,6 +64,9 @@ class MainController(QObject):
         return job
 
     def _release_background_job(self, job):
+        # The thread is still unwinding when ``finished`` fires. Python owns the
+        # worker, so wait before dropping the last reference to it.
+        job[0].wait()
         if job in self.win.background_jobs:
             self.win.background_jobs.remove(job)
 
@@ -87,7 +90,6 @@ class MainController(QObject):
         thread.started.connect(worker.run)
         worker.item_resolved.connect(self.on_queue_item_resolved)
         worker.finished.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
         thread.finished.connect(thread.deleteLater)
         thread.finished.connect(lambda: self._release_background_job(job))
         thread.start()
@@ -105,7 +107,6 @@ class MainController(QObject):
         worker.error.connect(self.on_playlist_expand_error)
         worker.finished.connect(self.on_playlist_expand_finished)
         worker.finished.connect(thread.quit)
-        worker.finished.connect(worker.deleteLater)
         thread.finished.connect(thread.deleteLater)
         thread.finished.connect(lambda: self._release_background_job(job))
         thread.start()

@@ -350,8 +350,8 @@ class DownloadManager(QObject):
 
         # IMPORTANT: do NOT parent the QThread to ``self``. If the manager is
         # destroyed (or a test exits) while the worker thread is still alive,
-        # Qt aborts the process. Letting the thread own its own lifetime via
-        # the deleteLater chain below is the documented safe pattern.
+        # Qt aborts the process. ``self._running`` is the only owner of both
+        # objects; see _on_thread_finished for how they are released.
         thread = QThread()
         thread.setObjectName(f"DownloadJob[{row_id}]")
         job = DownloadJob(
@@ -371,15 +371,12 @@ class DownloadManager(QObject):
         job.log_event.connect(self.log_event)
         job.item_update.connect(self.item_update)
         # Job-side completion: only update UI/progress. Pop+dispatch waits for
-        # the worker thread to actually exit so cleanup never races with the
-        # delete-later chain.
+        # the worker thread to actually exit.
         job.finished.connect(self._on_job_finished)
 
         thread.started.connect(job.run)
         job.finished.connect(thread.quit)
         thread.finished.connect(lambda rid=row_id: self._on_thread_finished(rid))
-        job.finished.connect(job.deleteLater)
-        thread.finished.connect(thread.deleteLater)
 
         self._running[row_id] = (thread, job)
         self.job_started.emit(row_id)
@@ -399,8 +396,16 @@ class DownloadManager(QObject):
         self.job_finished.emit(row_id, final_status)
 
     def _on_thread_finished(self, row_id: str):
-        """Worker thread's event loop has fully exited — safe to pop + dispatch."""
-        self._running.pop(row_id, None)
+        """Release the job once its thread is gone, then dispatch the next one.
+
+        ``QThread.finished`` fires while the OS thread is still unwinding, so
+        wait for it before dropping the last references. Python deletes the
+        objects here; adding ``deleteLater`` would let the worker thread free
+        the job at the same time and crash the process.
+        """
+        entry = self._running.pop(row_id, None)
+        if entry is not None:
+            entry[0].wait()
         if self._pending and not self._paused:
             self._maybe_dispatch()
         else:
